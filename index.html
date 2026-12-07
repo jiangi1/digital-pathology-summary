@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Digital Pathology Summary: Path2Space &amp; HistoPLUS</title>
+  <style>
+    :root { --navy:#182B49; --gold:#C69214; --ink:#2b2b2b; --muted:#666; --line:#e3e3e3; --bg:#fafaf8; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; color:var(--ink); background:var(--bg); line-height:1.6; }
+    header { background:var(--navy); color:#fff; padding:56px 20px 44px; }
+    header .wrap { max-width:980px; margin:0 auto; }
+    header h1 { margin:0 0 8px; font-size:2rem; line-height:1.25; }
+    header p { margin:0; color:#d6dbe4; }
+    header .tag { display:inline-block; margin-bottom:14px; font-size:.8rem; letter-spacing:.08em; text-transform:uppercase; color:var(--gold); font-weight:600; }
+    nav { position:sticky; top:0; background:#fff; border-bottom:1px solid var(--line); z-index:5; }
+    nav .wrap { max-width:980px; margin:0 auto; padding:0 20px; display:flex; gap:22px; overflow-x:auto; }
+    nav a { color:var(--navy); text-decoration:none; font-size:.92rem; padding:12px 0; white-space:nowrap; border-bottom:2px solid transparent; }
+    nav a:hover { border-color:var(--gold); }
+    main { max-width:980px; margin:0 auto; padding:10px 20px 60px; }
+    section { padding-top:36px; }
+    h2 { color:var(--navy); font-size:1.4rem; margin:0 0 12px; padding-bottom:6px; border-bottom:2px solid var(--gold); display:inline-block; }
+    .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:14px; margin:28px 0 8px; }
+    .stat { background:#fff; border:1px solid var(--line); border-radius:10px; padding:16px 18px; }
+    .stat b { display:block; font-size:1.7rem; color:var(--navy); line-height:1.2; }
+    .stat span { font-size:.88rem; color:var(--muted); }
+    .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px; }
+    .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:18px 20px; }
+    .card h3 { margin:0 0 6px; color:var(--navy); font-size:1.05rem; }
+    .card p { margin:0; font-size:.95rem; }
+    figure { margin:18px 0; background:#fff; border:1px solid var(--line); border-radius:10px; padding:12px; }
+    figure img { width:100%; height:auto; display:block; }
+    figcaption { font-size:.88rem; color:var(--muted); padding:8px 4px 0; }
+    .two { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+    @media (max-width:700px){ .two { grid-template-columns:1fr; } header h1 { font-size:1.6rem; } }
+    .tabs { display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 4px; }
+    .tabs button { font:inherit; font-size:.9rem; border:1px solid var(--navy); background:#fff; color:var(--navy); border-radius:999px; padding:5px 14px; cursor:pointer; }
+    .tabs button[aria-pressed="true"] { background:var(--navy); color:#fff; }
+    table { border-collapse:collapse; width:100%; background:#fff; font-size:.92rem; }
+    th, td { border:1px solid var(--line); padding:7px 10px; text-align:right; }
+    th:first-child, td:first-child { text-align:left; }
+    th { background:#f2f4f7; color:var(--navy); }
+    .note { font-size:.9rem; color:var(--muted); }
+    ol li, ul li { margin-bottom:6px; }
+    footer { border-top:1px solid var(--line); padding:20px; text-align:center; font-size:.85rem; color:var(--muted); }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="tag">Lui Lab · UC San Diego Moores Cancer Center</div>
+    <h1>AI-Based Digital Pathology for Breast Cancer H&amp;E Slides</h1>
+    <p>Path2Space spatial gene expression and HistoPLUS cell segmentation, run on UCSD TSCC · Isabella Jiang · Updated December 2026</p>
+  </div>
+</header>
+
+<nav><div class="wrap">
+  <a href="#overview">Overview</a>
+  <a href="#pipelines">Pipelines</a>
+  <a href="#cohort">Cohort</a>
+  <a href="#example">Example output</a>
+  <a href="#fibroblasts">Fibroblast findings</a>
+  <a href="#tma">TMA cores</a>
+  <a href="#next">Next steps</a>
+</div></nav>
+
+<main>
+
+<section id="overview">
+  <h2>Overview</h2>
+  <p>We set up two deep-learning pipelines that read standard H&amp;E whole-slide images and infer molecular and cellular information from them, with no extra lab assays. We ran them at scale on UCSD's TSCC GPU cluster across the lab's H&amp;E scan repository, then linked the predictions to patient demographic data to ask whether the tumor stroma, especially fibroblasts, differs by race/ethnicity and socioeconomic status (SES).</p>
+  <div class="stats">
+    <div class="stat"><b>262</b><span>H&amp;E slides processed (breast sections, liver met biopsies, TMAs)</span></div>
+    <div class="stat"><b>136</b><span>slides matched to patient demographics</span></div>
+    <div class="stat"><b>25,618</b><span>spatial spots analyzed</span></div>
+    <div class="stat"><b>7</b><span>fibroblast markers compared across groups</span></div>
+    <div class="stat"><b>53</b><span>TMA cores extracted for per-patient analysis</span></div>
+  </div>
+</section>
+
+<section id="pipelines">
+  <h2>Pipelines</h2>
+  <div class="cards">
+    <div class="card"><h3>Path2Space</h3><p>Predicts spatial gene expression for 14,000+ genes from H&amp;E alone, using a CTransPath feature extractor and an ensemble of 154 MLPs. Outputs include per-spot expression, biomarker heatmaps and spatial maps.</p></div>
+    <div class="card"><h3>HistoPLUS</h3><p>Segments tissue and detects cell nuclei with a CellViT-based model, producing tissue masks and cell-level maps for each slide.</p></div>
+    <div class="card"><h3>Infrastructure</h3><p>Runs on TSCC A100 GPUs with custom Micromamba environments and Slurm job arrays, so new batches of slides can be processed end-to-end with one submission.</p></div>
+  </div>
+</section>
+
+<section id="cohort">
+  <h2>Cohort &amp; metadata</h2>
+  <ul>
+    <li>Slide scans were matched to demographic metadata by Study ID. Fixing the <code>[StudyID].1 / .2</code> file naming in batch 26-0581 (two sections per patient) grew the matched cohort from 78 to 136 slides.</li>
+    <li>Groups: race/ethnicity (non-Hispanic White, non-Hispanic Black, Hispanic, Asian, Other) and SES (High vs Low), analyzed separately and combined.</li>
+    <li>Only aggregate, group-level results appear on this page. No patient-level data or identifiers are included.</li>
+  </ul>
+</section>
+
+<section id="example">
+  <h2>Example Path2Space output</h2>
+  <p>Predicted expression of six breast cancer biomarkers across one tumor section. Each dot is a spatial spot; color shows predicted expression level.</p>
+  <figure>
+    <img src="img/example_spatial_biomarker_maps.png" alt="Spatial maps of predicted ERBB2, ESR1, MKI67, EGFR, CDH1 and TP53 expression across one breast tumor section">
+    <figcaption>ERBB2 (HER2), ESR1, MKI67 (Ki-67), EGFR, CDH1 and TP53, predicted from H&amp;E alone for one breast tumor section.</figcaption>
+  </figure>
+</section>
+
+<section id="fibroblasts">
+  <h2>Fibroblast findings</h2>
+  <p>Fibroblast markers: COL1A1, COL1A2, COL3A1, DCN, LUM, PDGFRB and ACTA2. Looked at separately, SES and race/ethnicity showed little difference in predicted expression. Mean predicted values for High and Low SES differed by less than 0.03 for every marker:</p>
+
+  <div style="overflow-x:auto">
+  <table>
+    <thead><tr><th>SES group</th><th>COL1A1</th><th>COL1A2</th><th>COL3A1</th><th>DCN</th><th>LUM</th><th>PDGFRB</th><th>ACTA2</th></tr></thead>
+    <tbody>
+      <tr><td>High SES</td><td>1.343</td><td>1.357</td><td>1.064</td><td>0.557</td><td>0.762</td><td>0.257</td><td>0.576</td></tr>
+      <tr><td>Low SES</td><td>1.367</td><td>1.375</td><td>1.090</td><td>0.577</td><td>0.780</td><td>0.271</td><td>0.570</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="note">Mean predicted expression per spatial spot.</p>
+
+  <div class="two">
+    <figure><img src="img/COL1A1_SES_boxplot.png" alt="COL1A1 predicted expression by SES"><figcaption>COL1A1 by SES</figcaption></figure>
+    <figure><img src="img/COL1A1_Race_boxplot.png" alt="COL1A1 predicted expression by race/ethnicity"><figcaption>COL1A1 by race/ethnicity</figcaption></figure>
+  </div>
+
+  <h3 style="color:var(--navy);margin-top:26px">Race/ethnicity and SES combined</h3>
+  <p>Splitting each race/ethnicity group by SES (for example, NHB High SES vs NHB Low SES) starts to show differences that the single-factor comparisons hide. Pick a marker:</p>
+  <div class="tabs" role="group" aria-label="Fibroblast marker">
+    <button data-g="COL1A1" aria-pressed="true">COL1A1</button>
+    <button data-g="COL1A2" aria-pressed="false">COL1A2</button>
+    <button data-g="COL3A1" aria-pressed="false">COL3A1</button>
+    <button data-g="DCN" aria-pressed="false">DCN</button>
+    <button data-g="LUM" aria-pressed="false">LUM</button>
+    <button data-g="PDGFRB" aria-pressed="false">PDGFRB</button>
+    <button data-g="ACTA2" aria-pressed="false">ACTA2</button>
+  </div>
+  <figure>
+    <img id="combo" src="img/COL1A1_Race_SES_Combo_boxplot.png" alt="COL1A1 predicted expression by race/ethnicity and SES">
+    <figcaption id="combo-cap">COL1A1 by race/ethnicity × SES</figcaption>
+  </figure>
+  <p class="note">These are early, descriptive results. Formal statistical testing has not been run yet (see next steps).</p>
+</section>
+
+<section id="tma">
+  <h2>Tissue microarray (TMA) cores</h2>
+  <p>Each circle on a TMA slide is a different patient. A grid-mapping script finds and extracts each core and saves it with standard coordinates (A01, A02, B01, …). 53 cores were extracted from the large TMA slide. With the TMA map linking core positions to Study IDs, both pipelines can run on each core as its own sample.</p>
+</section>
+
+<section id="next">
+  <h2>Next steps</h2>
+  <ol>
+    <li>Add the remaining demographic metadata for breast and liver met slides to grow the cohort.</li>
+    <li>Run Path2Space and HistoPLUS per TMA core and link the results to patients.</li>
+    <li>Formal statistics (e.g., Kruskal–Wallis / mixed models with patient as a random effect) for race × SES.</li>
+    <li>Combine HistoPLUS cell segmentation with Path2Space expression for cell-type-resolved analysis.</li>
+    <li>Prepare publication figures.</li>
+  </ol>
+</section>
+
+</main>
+
+<footer>Lui Lab · Department of Radiation Medicine and Applied Sciences · UC San Diego Moores Cancer Center</footer>
+
+<script>
+  document.querySelectorAll('.tabs button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var g = b.dataset.g;
+      document.querySelectorAll('.tabs button').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      var img = document.getElementById('combo');
+      img.src = 'img/' + g + '_Race_SES_Combo_boxplot.png';
+      img.alt = g + ' predicted expression by race/ethnicity and SES';
+      document.getElementById('combo-cap').textContent = g + ' by race/ethnicity × SES';
+    });
+  });
+</script>
+</body>
+</html>
